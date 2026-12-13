@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: aegirxCare-pui
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /api/pui/v3/api-docs
+  swagger-ui:
+    path: /api/pui/swagger-ui.html
