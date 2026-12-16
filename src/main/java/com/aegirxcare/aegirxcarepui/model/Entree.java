@@ -1,15 +1,20 @@
-package com.aegirxcare.aegirxcarepui.models;
+package com.aegirxcare.aegirxcarepui.model;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "entree", schema = "pui")
@@ -19,23 +24,17 @@ public class Entree {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "numero_entree", nullable = false)
+    @Column(name = "numero_entree", nullable = false, unique = true)
     private Integer numeroEntree;
 
     @Column(name = "date_entree", nullable = false)
     private LocalDateTime dateEntree;
 
-    @Column(name = "motif", nullable = false, length = 100)
-    private String motif;
-
-    @Column(name = "commande_id")
-    private Long commandeId;
-
-    @Column(name = "numero_commande", length = 100)
-    private String numeroCommande;
-
     @Column(name = "fournisseur", nullable = false, length = 150)
     private String fournisseur;
+
+    @Column(name = "motif", nullable = false, length = 100)
+    private String motif;
 
     @Column(name = "magasin", length = 100)
     private String magasin;
@@ -43,17 +42,11 @@ public class Entree {
     @Column(name = "uf", length = 50)
     private String uf;
 
-    @Column(name = "transporteur", length = 100)
-    private String transporteur;
-
     @Column(name = "commentaire", columnDefinition = "TEXT")
     private String commentaire;
 
     @Column(name = "statut", nullable = false, length = 50)
     private String statut = "BROUILLON";
-
-    @Column(name = "ej_creation", nullable = false, length = 50)
-    private String ejCreation = "DEFAULT";
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -61,20 +54,12 @@ public class Entree {
     @Column(name = "created_by", length = 100)
     private String createdBy;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-
-    @Column(name = "updated_by", length = 100)
-    private String updatedBy;
-
-    @Column(name = "verrou_uti", length = 100)
-    private String verrouUti;
-
-    @Column(name = "verrou_date")
-    private LocalDateTime verrouDate;
-
     @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
+
+    @OneToMany(mappedBy = "entree", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OrderBy("numeroLigne ASC")
+    private List<LigneEntree> lignesEntree = new ArrayList<>();
 
     public Entree() {
     }
@@ -91,14 +76,6 @@ public class Entree {
         if (this.statut == null || this.statut.isBlank()) {
             this.statut = "BROUILLON";
         }
-        if (this.ejCreation == null || this.ejCreation.isBlank()) {
-            this.ejCreation = "DEFAULT";
-        }
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -125,12 +102,12 @@ public class Entree {
         this.dateEntree = dateEntree;
     }
 
-    public String getNumeroBl() {
-        return numeroBl;
+    public String getFournisseur() {
+        return fournisseur;
     }
 
-    public void setNumeroBl(String numeroBl) {
-        this.numeroBl = numeroBl;
+    public void setFournisseur(String fournisseur) {
+        this.fournisseur = fournisseur;
     }
 
     public String getMotif() {
@@ -139,30 +116,6 @@ public class Entree {
 
     public void setMotif(String motif) {
         this.motif = motif;
-    }
-
-    public Long getCommandeId() {
-        return commandeId;
-    }
-
-    public void setCommandeId(Long commandeId) {
-        this.commandeId = commandeId;
-    }
-
-    public String getNumeroCommande() {
-        return numeroCommande;
-    }
-
-    public void setNumeroCommande(String numeroCommande) {
-        this.numeroCommande = numeroCommande;
-    }
-
-    public String getFournisseur() {
-        return fournisseur;
-    }
-
-    public void setFournisseur(String fournisseur) {
-        this.fournisseur = fournisseur;
     }
 
     public String getMagasin() {
@@ -181,14 +134,6 @@ public class Entree {
         this.uf = uf;
     }
 
-    public String getTransporteur() {
-        return transporteur;
-    }
-
-    public void setTransporteur(String transporteur) {
-        this.transporteur = transporteur;
-    }
-
     public String getCommentaire() {
         return commentaire;
     }
@@ -203,14 +148,6 @@ public class Entree {
 
     public void setStatut(String statut) {
         this.statut = statut;
-    }
-
-    public String getEjCreation() {
-        return ejCreation;
-    }
-
-    public void setEjCreation(String ejCreation) {
-        this.ejCreation = ejCreation;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -229,43 +166,29 @@ public class Entree {
         this.createdBy = createdBy;
     }
 
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    public String getUpdatedBy() {
-        return updatedBy;
-    }
-
-    public void setUpdatedBy(String updatedBy) {
-        this.updatedBy = updatedBy;
-    }
-
-    public String getVerrouUti() {
-        return verrouUti;
-    }
-
-    public void setVerrouUti(String verrouUti) {
-        this.verrouUti = verrouUti;
-    }
-
-    public LocalDateTime getVerrouDate() {
-        return verrouDate;
-    }
-
-    public void setVerrouDate(LocalDateTime verrouDate) {
-        this.verrouDate = verrouDate;
-    }
-
     public boolean isDeleted() {
         return deleted;
     }
 
     public void setDeleted(boolean deleted) {
         this.deleted = deleted;
+    }
+
+    public List<LigneEntree> getLignesEntree() {
+        return lignesEntree;
+    }
+
+    public void setLignesEntree(List<LigneEntree> lignesEntree) {
+        this.lignesEntree = lignesEntree;
+    }
+
+    public void addLigneEntree(LigneEntree ligneEntree) {
+        lignesEntree.add(ligneEntree);
+        ligneEntree.setEntree(this);
+    }
+
+    public void removeLigneEntree(LigneEntree ligneEntree) {
+        lignesEntree.remove(ligneEntree);
+        ligneEntree.setEntree(null);
     }
 }

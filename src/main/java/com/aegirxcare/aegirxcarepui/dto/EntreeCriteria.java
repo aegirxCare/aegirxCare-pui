@@ -4,11 +4,8 @@ import java.time.LocalDate;
 
 public record EntreeCriteria(
     Integer numeroEntree,
-    String numeroCommande,
-    String numeroBl,
     String fournisseur,
     String produit,
-    String numeroLot,
     String magasin,
     String uf,
     String motif,
