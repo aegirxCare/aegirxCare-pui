@@ -1,9 +1,26 @@
 spring:
   application:
     name: aegirxCare-pui
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/aegirxcare?currentSchema=pui}
+    username: ${SPRING_DATASOURCE_USERNAME:aegirxcare}
+    password: ${SPRING_DATASOURCE_PASSWORD:aegirxcare_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: pui
+  flyway:
+    enabled: true
+    schemas: pui
+    default-schema: pui
+    create-schemas: true
 
 server:
   port: ${PORT:8080}
+  error:
+    include-message: always
 
 management:
   endpoints:
