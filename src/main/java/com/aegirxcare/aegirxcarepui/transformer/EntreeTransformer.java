@@ -1,6 +1,7 @@
 package com.aegirxcare.aegirxcarepui.transformer;
 
 import com.aegirxcare.aegirxcarepui.dto.EntreeDTO;
+import com.aegirxcare.aegirxcarepui.dto.LigneEntreeDTO;
 import com.aegirxcare.aegirxcarepui.model.Entree;
 import org.springframework.stereotype.Component;
 
@@ -17,15 +18,14 @@ public class EntreeTransformer {
     }
 
     public EntreeDTO toDto(Entree entity) {
-        return mapHeaderToDto(entity);
+        return mapToDto(entity, Collections.emptyList());
     }
 
     public EntreeDTO toDtoWithLignes(Entree entity) {
-        EntreeDTO dto = mapHeaderToDto(entity);
-        if (dto != null) {
-            dto.setLignesEntree(ligneEntreeTransformer.toDtoList(entity.getLignesEntree()));
+        if (entity == null) {
+            return null;
         }
-        return dto;
+        return mapToDto(entity, ligneEntreeTransformer.toDtoList(entity.getLignesEntree()));
     }
 
     public List<EntreeDTO> toDtoList(List<Entree> entities) {
@@ -43,40 +43,41 @@ public class EntreeTransformer {
         }
 
         Entree entity = new Entree();
-        entity.setId(dto.getId());
-        entity.setNumeroEntree(dto.getNumeroEntree());
-        entity.setDateEntree(dto.getDateEntree());
-        entity.setFournisseur(dto.getFournisseur());
-        entity.setMotif(dto.getMotif());
-        entity.setMagasin(dto.getMagasin());
-        entity.setUf(dto.getUf());
-        entity.setCommentaire(dto.getCommentaire());
-        if (dto.getStatut() != null && !dto.getStatut().isBlank()) {
-            entity.setStatut(dto.getStatut());
+        entity.setId(dto.id());
+        entity.setNumeroEntree(dto.numeroEntree());
+        entity.setDateEntree(dto.dateEntree());
+        entity.setFournisseur(dto.fournisseur());
+        entity.setMotif(dto.motif());
+        entity.setMagasin(dto.magasin());
+        entity.setUf(dto.uf());
+        entity.setCommentaire(dto.commentaire());
+        if (dto.statut() != null && !dto.statut().isBlank()) {
+            entity.setStatut(dto.statut());
         }
-        entity.setCreatedBy(dto.getCreatedBy());
-        entity.setDeleted(dto.isDeleted());
+        entity.setCreatedBy(dto.createdBy());
+        entity.setDeleted(dto.deleted());
         return entity;
     }
 
-    private EntreeDTO mapHeaderToDto(Entree entity) {
+    private EntreeDTO mapToDto(Entree entity, List<LigneEntreeDTO> lignes) {
         if (entity == null) {
             return null;
         }
 
-        EntreeDTO dto = new EntreeDTO();
-        dto.setId(entity.getId());
-        dto.setNumeroEntree(entity.getNumeroEntree());
-        dto.setDateEntree(entity.getDateEntree());
-        dto.setFournisseur(entity.getFournisseur());
-        dto.setMotif(entity.getMotif());
-        dto.setMagasin(entity.getMagasin());
-        dto.setUf(entity.getUf());
-        dto.setCommentaire(entity.getCommentaire());
-        dto.setStatut(entity.getStatut());
-        dto.setCreatedAt(entity.getCreatedAt());
-        dto.setCreatedBy(entity.getCreatedBy());
-        dto.setDeleted(entity.isDeleted());
-        return dto;
+        return new EntreeDTO(
+            entity.getId(),
+            entity.getNumeroEntree(),
+            entity.getDateEntree(),
+            entity.getFournisseur(),
+            entity.getMotif(),
+            entity.getMagasin(),
+            entity.getUf(),
+            entity.getCommentaire(),
+            entity.getStatut(),
+            entity.getCreatedAt(),
+            entity.getCreatedBy(),
+            entity.isDeleted(),
+            lignes
+        );
     }
 }
