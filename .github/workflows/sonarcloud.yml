@@ -13,19 +13,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Setup Java 21
-        uses: actions/setup-java@02b58269b26de903c5d8b7ac6f955486fc7e01dc # v4
+        uses: actions/setup-java@v4
         with:
           java-version: 21
           distribution: temurin
           cache: maven
 
       - name: Cache SonarCloud packages
-        uses: actions/cache@1ba1f22694c06406f23b134221d399992d4464f6 # v4
+        uses: actions/cache@v4
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
