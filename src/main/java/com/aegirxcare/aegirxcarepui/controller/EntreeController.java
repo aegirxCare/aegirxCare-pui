@@ -87,26 +87,7 @@ public class EntreeController {
      * Récupère une entrée active par son identifiant avec ses lignes et les produits associés.
      */
     public Optional<EntreeDTO> findById(Long id) {
-        if (id == null) {
-            return Optional.empty();
-        }
-
-        StringBuilder hql = new StringBuilder();
-        hql.append("SELECT DISTINCT e FROM Entree e ");
-        hql.append("LEFT JOIN FETCH e.lignesEntree l ");
-        hql.append("LEFT JOIN FETCH l.produit ");
-        hql.append("WHERE e.id = :id ");
-        hql.append("AND e.deleted = false");
-
-        List<Entree> results = entityManager.createQuery(hql.toString(), Entree.class)
-            .setParameter("id", id)
-            .getResultList();
-
-        if (results.isEmpty()) {
-            return Optional.empty();
-        }
-
-        return Optional.of(entreeTransformer.toDtoWithLignes(results.getFirst()));
+        return fetchEntreeWithLignes(id).map(entreeTransformer::toDtoWithLignes);
     }
 
     /**
@@ -126,23 +107,15 @@ public class EntreeController {
             entree.setNumeroEntree(nextNumeroEntree());
         }
 
-        List<LigneEntreeDTO> lignesDto = dto.getLignesEntree();
-        if (lignesDto != null && !lignesDto.isEmpty()) {
-            for (int i = 0; i < lignesDto.size(); i++) {
-                LigneEntreeDTO ligneDto = lignesDto.get(i);
-                Produit produit = produitController.resolveProduit(ligneDto);
-
-                LigneEntree ligne = ligneEntreeTransformer.toEntity(ligneDto, produit);
-                ligne.setId(null);
-                ligne.setDeleted(false);
-                if (ligne.getNumeroLigne() == null) {
-                    ligne.setNumeroLigne(i + 1);
-                }
-                entree.addLigneEntree(ligne);
-            }
-        }
-        else {
+        List<LigneEntreeDTO> lignesDto = dto.lignesEntree();
+        if (lignesDto == null || lignesDto.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Les lignes d'entrée sont obligatoires.");
+        }
+
+        for (int i = 0; i < lignesDto.size(); i++) {
+            LigneEntreeDTO ligneDto = lignesDto.get(i);
+            int numeroLigne = ligneDto.numeroLigne() != null ? ligneDto.numeroLigne() : i + 1;
+            entree.addLigneEntree(buildNewLigne(ligneDto, numeroLigne));
         }
 
         entityManager.persist(entree);
@@ -160,22 +133,9 @@ public class EntreeController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Requête de mise à jour invalide.");
         }
 
-        StringBuilder hql = new StringBuilder();
-        hql.append("SELECT DISTINCT e FROM Entree e ");
-        hql.append("LEFT JOIN FETCH e.lignesEntree l ");
-        hql.append("LEFT JOIN FETCH l.produit ");
-        hql.append("WHERE e.id = :id ");
-        hql.append("AND e.deleted = false");
+        Entree entree = fetchEntreeWithLignes(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Entrée introuvable."));
 
-        List<Entree> results = entityManager.createQuery(hql.toString(), Entree.class)
-            .setParameter("id", id)
-            .getResultList();
-
-        if (results.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Entrée introuvable.");
-        }
-
-        Entree entree = results.getFirst();
         String currentStatut = entree.getStatut() != null
             ? entree.getStatut().trim().toUpperCase(Locale.ROOT)
             : "BROUILLON";
@@ -188,35 +148,77 @@ public class EntreeController {
         }
 
         if ("RECEPTIONNEE".equals(currentStatut)) {
-            entree.setCommentaire(dto.getCommentaire());
+            entree.setCommentaire(dto.commentaire());
             entityManager.flush();
             return entreeTransformer.toDtoWithLignes(entree);
         }
 
-        if (!hasText(dto.getFournisseur())) {
+        validateEditableHeaderAndLines(dto);
+        applyHeaderUpdates(entree, dto);
+        syncLignes(entree, dto.lignesEntree());
+
+        entityManager.flush();
+        return entreeTransformer.toDtoWithLignes(entree);
+    }
+
+    /**
+     * Charge une entrée active avec ses lignes et leurs produits en une seule requête HQL.
+     */
+    private Optional<Entree> fetchEntreeWithLignes(Long id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+
+        StringBuilder hql = new StringBuilder();
+        hql.append("SELECT DISTINCT e FROM Entree e ");
+        hql.append("LEFT JOIN FETCH e.lignesEntree l ");
+        hql.append("LEFT JOIN FETCH l.produit ");
+        hql.append("WHERE e.id = :id ");
+        hql.append("AND e.deleted = false");
+
+        List<Entree> results = entityManager.createQuery(hql.toString(), Entree.class)
+            .setParameter("id", id)
+            .getResultList();
+
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.getFirst());
+    }
+
+    /**
+     * Valide les champs obligatoires d'une entrée modifiable avant sa mise à jour.
+     */
+    private void validateEditableHeaderAndLines(EntreeDTO dto) {
+        if (!hasText(dto.fournisseur())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fournisseur est obligatoire.");
         }
-        if (!hasText(dto.getMotif())) {
+        if (!hasText(dto.motif())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le motif est obligatoire.");
         }
-
-        List<LigneEntreeDTO> lignesDto = dto.getLignesEntree();
-        if (lignesDto == null || lignesDto.isEmpty()) {
+        if (dto.lignesEntree() == null || dto.lignesEntree().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Au moins une ligne d'entrée est obligatoire.");
         }
+    }
 
-        entree.setFournisseur(dto.getFournisseur().trim());
-        entree.setMotif(dto.getMotif().trim());
-        entree.setMagasin(hasText(dto.getMagasin()) ? dto.getMagasin().trim() : null);
-        entree.setUf(hasText(dto.getUf()) ? dto.getUf().trim() : null);
-        entree.setCommentaire(hasText(dto.getCommentaire()) ? dto.getCommentaire().trim() : null);
-        if (dto.getDateEntree() != null) {
-            entree.setDateEntree(dto.getDateEntree());
+    /**
+     * Applique les modifications autorisées sur l'entête d'une entrée ouverte.
+     */
+    private void applyHeaderUpdates(Entree entree, EntreeDTO dto) {
+        entree.setFournisseur(dto.fournisseur().trim());
+        entree.setMotif(dto.motif().trim());
+        entree.setMagasin(hasText(dto.magasin()) ? dto.magasin().trim() : null);
+        entree.setUf(hasText(dto.uf()) ? dto.uf().trim() : null);
+        entree.setCommentaire(hasText(dto.commentaire()) ? dto.commentaire().trim() : null);
+        if (dto.dateEntree() != null) {
+            entree.setDateEntree(dto.dateEntree());
         }
-        if (hasText(dto.getStatut())) {
-            entree.setStatut(dto.getStatut().trim().toUpperCase(Locale.ROOT));
+        if (hasText(dto.statut())) {
+            entree.setStatut(dto.statut().trim().toUpperCase(Locale.ROOT));
         }
+    }
 
+    /**
+     * Synchronise les lignes d'une entrée (suppression des lignes retirées, mise à jour et ajouts).
+     */
+    private void syncLignes(Entree entree, List<LigneEntreeDTO> lignesDto) {
         Map<Long, LigneEntree> existingById = new HashMap<>();
         for (LigneEntree existing : entree.getLignesEntree()) {
             if (existing.getId() != null) {
@@ -226,8 +228,8 @@ public class EntreeController {
 
         Set<Long> keptIds = new HashSet<>();
         for (LigneEntreeDTO ligneDto : lignesDto) {
-            if (ligneDto != null && ligneDto.getId() != null) {
-                keptIds.add(ligneDto.getId());
+            if (ligneDto != null && ligneDto.id() != null) {
+                keptIds.add(ligneDto.id());
             }
         }
 
@@ -244,7 +246,7 @@ public class EntreeController {
 
         for (int i = 0; i < lignesDto.size(); i++) {
             LigneEntreeDTO ligneDto = lignesDto.get(i);
-            if (ligneDto == null || ligneDto.getQuantite() == null || ligneDto.getQuantite() < 1) {
+            if (ligneDto == null || ligneDto.quantite() == null || ligneDto.quantite() < 1) {
                 throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "La quantité de chaque ligne doit être au moins égale à 1."
@@ -252,25 +254,29 @@ public class EntreeController {
             }
 
             int numeroLigne = i + 1;
-            LigneEntree existing = ligneDto.getId() != null ? existingById.get(ligneDto.getId()) : null;
+            LigneEntree existing = ligneDto.id() != null ? existingById.get(ligneDto.id()) : null;
 
             if (existing != null) {
                 existing.setNumeroLigne(numeroLigne);
-                existing.setQuantite(ligneDto.getQuantite());
-                existing.setStockage(hasText(ligneDto.getStockage()) ? ligneDto.getStockage().trim() : null);
-                existing.setCodeUf(hasText(ligneDto.getCodeUf()) ? ligneDto.getCodeUf().trim() : null);
+                existing.setQuantite(ligneDto.quantite());
+                existing.setStockage(hasText(ligneDto.stockage()) ? ligneDto.stockage().trim() : null);
+                existing.setCodeUf(hasText(ligneDto.codeUf()) ? ligneDto.codeUf().trim() : null);
             } else {
-                Produit produit = produitController.resolveProduit(ligneDto);
-                LigneEntree nouvelleLigne = ligneEntreeTransformer.toEntity(ligneDto, produit);
-                nouvelleLigne.setId(null);
-                nouvelleLigne.setDeleted(false);
-                nouvelleLigne.setNumeroLigne(numeroLigne);
-                entree.addLigneEntree(nouvelleLigne);
+                entree.addLigneEntree(buildNewLigne(ligneDto, numeroLigne));
             }
         }
+    }
 
-        entityManager.flush();
-        return entreeTransformer.toDtoWithLignes(entree);
+    /**
+     * Crée une nouvelle entité LigneEntree prête à être rattachée après résolution du produit.
+     */
+    private LigneEntree buildNewLigne(LigneEntreeDTO ligneDto, int numeroLigne) {
+        Produit produit = produitController.resolveProduit(ligneDto);
+        LigneEntree ligne = ligneEntreeTransformer.toEntity(ligneDto, produit);
+        ligne.setId(null);
+        ligne.setDeleted(false);
+        ligne.setNumeroLigne(numeroLigne);
+        return ligne;
     }
 
     /**

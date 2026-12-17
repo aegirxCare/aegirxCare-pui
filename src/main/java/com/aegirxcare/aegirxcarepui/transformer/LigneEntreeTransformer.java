@@ -16,24 +16,20 @@ public class LigneEntreeTransformer {
             return null;
         }
 
-        LigneEntreeDTO dto = new LigneEntreeDTO();
-        dto.setId(entity.getId());
-        dto.setNumeroLigne(entity.getNumeroLigne());
-
         Produit produit = entity.getProduit();
-        if (produit != null) {
-            dto.setProduitId(produit.getId());
-            dto.setProduitCodeUcd(produit.getCodeUcd());
-            dto.setProduitDci(produit.getDci());
-            dto.setProduitLibelleTallman(produit.getLibelleTallman());
-            dto.setProduitUnite(produit.getUnite());
-        }
-
-        dto.setQuantite(entity.getQuantite());
-        dto.setStockage(entity.getStockage());
-        dto.setCodeUf(entity.getCodeUf());
-        dto.setDeleted(entity.isDeleted());
-        return dto;
+        return new LigneEntreeDTO(
+            entity.getId(),
+            entity.getNumeroLigne(),
+            produit != null ? produit.getId() : null,
+            produit != null ? produit.getCodeUcd() : null,
+            produit != null ? produit.getDci() : null,
+            produit != null ? produit.getLibelleTallman() : null,
+            produit != null ? produit.getUnite() : null,
+            entity.getQuantite(),
+            entity.getStockage(),
+            entity.getCodeUf(),
+            entity.isDeleted()
+        );
     }
 
     public List<LigneEntreeDTO> toDtoList(List<LigneEntree> entities) {
@@ -52,13 +48,13 @@ public class LigneEntreeTransformer {
         }
 
         LigneEntree entity = new LigneEntree();
-        entity.setId(dto.getId());
-        entity.setNumeroLigne(dto.getNumeroLigne());
+        entity.setId(dto.id());
+        entity.setNumeroLigne(dto.numeroLigne());
         entity.setProduit(produit);
-        entity.setQuantite(dto.getQuantite());
-        entity.setStockage(dto.getStockage());
-        entity.setCodeUf(dto.getCodeUf());
-        entity.setDeleted(dto.isDeleted());
+        entity.setQuantite(dto.quantite());
+        entity.setStockage(dto.stockage());
+        entity.setCodeUf(dto.codeUf());
+        entity.setDeleted(dto.deleted());
         return entity;
     }
 }
