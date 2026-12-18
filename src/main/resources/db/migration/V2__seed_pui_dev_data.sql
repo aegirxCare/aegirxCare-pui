@@ -1,4 +1,4 @@
--- Données fictives de développement V1 pour le schéma PUI (produit, entree, ligne_entree)
+-- Données fictives de développement V1 pour le schéma PUI (produit, entree, ligne_entree, sortie, ligne_sortie)
 
 -- 1. Produits PUI
 INSERT INTO produit (
@@ -69,3 +69,52 @@ INSERT INTO ligne_entree (
     -- Entrée 1006 : annulée
     ((SELECT id FROM entree WHERE numero_entree = 1006), 1,
      (SELECT id FROM produit WHERE code_ucd = '3400892651042'), 40, 'Rayon B · Antibiotiques', 'UF-PHARM');
+
+-- 4. Sorties de stock
+INSERT INTO sortie (
+    numero_sortie, date_sortie, fournisseur, motif, magasin, uf, commentaire, created_by
+) VALUES
+    (2001, TIMESTAMP '2026-12-14 09:30:00', 'Service Cardiologie · 3e étage', 'Dispensation service',
+     'PUI Centrale', 'UF-CARD', 'Dotation hebdomadaire cardiologie', 'Dr. Samira Haddad'),
+
+    (2002, TIMESTAMP '2026-12-14 11:10:00', 'Réanimation polyvalente', 'Délivrance stupéfiants',
+     'Coffre Stupéfiants', 'UF-STUP', 'Double contrôle infirmier / pharmacien', 'Dr. Samira Haddad'),
+
+    (2003, TIMESTAMP '2026-12-15 08:45:00', 'Réanimation polyvalente', 'Urgence vitale',
+     'PUI Centrale', 'UF-REA', 'Commande urgente bloc + réanimation', 'M. Julien Perez'),
+
+    (2004, TIMESTAMP '2026-12-15 15:20:00', 'Endocrinologie · 2e étage', 'Dispensation nominative',
+     'Chambre froide 2–8°C', 'UF-ENDO', 'Transport en glacière validée 2–8°C', 'Dr. Claire Moreau'),
+
+    (2005, TIMESTAMP '2026-12-16 10:05:00', 'Destruction DASRI Pharma', 'Péremption / Destruction',
+     'PUI Centrale', 'UF-PHARM', 'Lots proches péremption retirés du stock', 'M. Julien Perez');
+
+-- 5. Lignes de sortie
+INSERT INTO ligne_sortie (
+    sortie_id, numero_ligne, produit_id, quantite, stockage, code_uf
+) VALUES
+    -- Sortie 2001 : Cardiologie (Paracétamol + Vancomycine)
+    ((SELECT id FROM sortie WHERE numero_sortie = 2001), 1,
+     (SELECT id FROM produit WHERE code_ucd = '3400891420185'), 20, 'Rayon A · Étagère 02', 'UF-CARD'),
+
+    ((SELECT id FROM sortie WHERE numero_sortie = 2001), 2,
+     (SELECT id FROM produit WHERE code_ucd = '3400892651042'), 5, 'Rayon B · Antibiotiques', 'UF-CARD'),
+
+    -- Sortie 2002 : Stupéfiants (Morphine + Fentanyl)
+    ((SELECT id FROM sortie WHERE numero_sortie = 2002), 1,
+     (SELECT id FROM produit WHERE code_ucd = '3400895518734'), 10, 'Coffre Stupéfiants · Casier 01', 'UF-STUP'),
+
+    ((SELECT id FROM sortie WHERE numero_sortie = 2002), 2,
+     (SELECT id FROM produit WHERE code_ucd = '3400895521109'), 5, 'Coffre Stupéfiants · Casier 03', 'UF-STUP'),
+
+    -- Sortie 2003 : Urgence réanimation (Dobutamine)
+    ((SELECT id FROM sortie WHERE numero_sortie = 2003), 1,
+     (SELECT id FROM produit WHERE code_ucd = '3400893109821'), 8, 'Zone Haut Risque · Bac 04', 'UF-REA'),
+
+    -- Sortie 2004 : Endocrinologie chaîne du froid (Insuline)
+    ((SELECT id FROM sortie WHERE numero_sortie = 2004), 1,
+     (SELECT id FROM produit WHERE code_ucd = '3400896604120'), 6, 'Chambre froide 2–8°C · Bac 02', 'UF-ENDO'),
+
+    -- Sortie 2005 : Destruction péremption (Paracétamol)
+    ((SELECT id FROM sortie WHERE numero_sortie = 2005), 1,
+     (SELECT id FROM produit WHERE code_ucd = '3400891420185'), 4, 'Rayon A · Étagère 02', 'UF-PHARM');

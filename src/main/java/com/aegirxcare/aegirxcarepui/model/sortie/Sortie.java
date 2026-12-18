@@ -1,4 +1,8 @@
-package com.aegirxcare.aegirxcarepui.model;
+package com.aegirxcare.aegirxcarepui.model.sortie;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -12,23 +16,19 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-
 @Entity
-@Table(name = "entree", schema = "pui")
-public class Entree {
+@Table(name = "sortie", schema = "pui")
+public class Sortie {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "numero_entree", nullable = false, unique = true)
-    private Integer numeroEntree;
+    @Column(name = "numero_sortie", nullable = false, unique = true)
+    private Integer numeroSortie;
 
-    @Column(name = "date_entree", nullable = false)
-    private LocalDateTime dateEntree;
+    @Column(name = "date_sortie", nullable = false)
+    private LocalDateTime dateSortie;
 
     @Column(name = "fournisseur", nullable = false, length = 150)
     private String fournisseur;
@@ -45,9 +45,6 @@ public class Entree {
     @Column(name = "commentaire", columnDefinition = "TEXT")
     private String commentaire;
 
-    @Column(name = "statut", nullable = false, length = 50)
-    private String statut = "BROUILLON";
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -57,11 +54,12 @@ public class Entree {
     @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
 
-    @OneToMany(mappedBy = "entree", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "sortie", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("numeroLigne ASC")
-    private List<LigneEntree> lignesEntree = new ArrayList<>();
+    private List<LigneSortie> lignesSortie = new ArrayList<>();
 
-    public Entree() {
+
+    public Sortie(){
     }
 
     @PrePersist
@@ -70,15 +68,12 @@ public class Entree {
         if (this.createdAt == null) {
             this.createdAt = now;
         }
-        if (this.dateEntree == null) {
-            this.dateEntree = now;
-        }
-        if (this.statut == null || this.statut.isBlank()) {
-            this.statut = "BROUILLON";
+        if (this.dateSortie == null) {
+            this.dateSortie = now;
         }
     }
 
-    public Long getId() {
+     public Long getId() {
         return id;
     }
 
@@ -86,20 +81,20 @@ public class Entree {
         this.id = id;
     }
 
-    public Integer getNumeroEntree() {
-        return numeroEntree;
+    public Integer getNumeroSortie() {
+        return numeroSortie;
     }
 
-    public void setNumeroEntree(Integer numeroEntree) {
-        this.numeroEntree = numeroEntree;
+    public void setNumeroSortie(Integer numeroSortie) {
+        this.numeroSortie = numeroSortie;
     }
 
-    public LocalDateTime getDateEntree() {
-        return dateEntree;
+    public LocalDateTime getDateSortie() {
+        return dateSortie;
     }
 
-    public void setDateEntree(LocalDateTime dateEntree) {
-        this.dateEntree = dateEntree;
+    public void setDateSortie(LocalDateTime dateSortie) {
+        this.dateSortie = dateSortie;
     }
 
     public String getFournisseur() {
@@ -142,14 +137,6 @@ public class Entree {
         this.commentaire = commentaire;
     }
 
-    public String getStatut() {
-        return statut;
-    }
-
-    public void setStatut(String statut) {
-        this.statut = statut;
-    }
-
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -174,21 +161,22 @@ public class Entree {
         this.deleted = deleted;
     }
 
-    public List<LigneEntree> getLignesEntree() {
-        return lignesEntree;
+    public List<LigneSortie> getLignesSortie() {
+        return lignesSortie;
     }
 
-    public void setLignesEntree(List<LigneEntree> lignesEntree) {
-        this.lignesEntree = lignesEntree;
+    public void setLignesSortie(List<LigneSortie> lignesSortie) {
+        this.lignesSortie = lignesSortie;
     }
 
-    public void addLigneEntree(LigneEntree ligneEntree) {
-        lignesEntree.add(ligneEntree);
-        ligneEntree.setEntree(this);
+    public void addLigneSortie(LigneSortie ligneSortie) {
+        lignesSortie.add(ligneSortie);
+        ligneSortie.setSortie(this);
     }
 
-    public void removeLigneEntree(LigneEntree ligneEntree) {
-        lignesEntree.remove(ligneEntree);
-        ligneEntree.setEntree(null);
+    public void removeLigneSortie(LigneSortie ligneSortie) {
+        lignesSortie.remove(ligneSortie);
+        ligneSortie.setSortie(null);
     }
+
 }

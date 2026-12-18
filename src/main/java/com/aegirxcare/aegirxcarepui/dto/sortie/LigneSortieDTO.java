@@ -1,6 +1,6 @@
-package com.aegirxcare.aegirxcarepui.dto;
+package com.aegirxcare.aegirxcarepui.dto.sortie;
 
-public record LigneEntreeDTO(
+public record LigneSortieDTO(
     Long id,
     Integer numeroLigne,
     Long produitId,

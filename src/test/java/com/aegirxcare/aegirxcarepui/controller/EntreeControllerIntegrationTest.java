@@ -1,9 +1,5 @@
 package com.aegirxcare.aegirxcarepui.controller;
 
-import com.aegirxcare.aegirxcarepui.dto.EntreeCriteria;
-import com.aegirxcare.aegirxcarepui.dto.EntreeDTO;
-import com.aegirxcare.aegirxcarepui.dto.EntreeSearchResponse;
-import com.aegirxcare.aegirxcarepui.dto.LigneEntreeDTO;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +7,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeCriteria;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeDTO;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeSearchResponse;
+import com.aegirxcare.aegirxcarepui.dto.entree.LigneEntreeDTO;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

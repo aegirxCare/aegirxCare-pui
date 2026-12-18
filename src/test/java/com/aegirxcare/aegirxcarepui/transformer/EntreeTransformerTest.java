@@ -1,10 +1,13 @@
 package com.aegirxcare.aegirxcarepui.transformer;
 
-import com.aegirxcare.aegirxcarepui.dto.EntreeDTO;
-import com.aegirxcare.aegirxcarepui.dto.LigneEntreeDTO;
-import com.aegirxcare.aegirxcarepui.model.Entree;
-import com.aegirxcare.aegirxcarepui.model.LigneEntree;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeDTO;
+import com.aegirxcare.aegirxcarepui.dto.entree.LigneEntreeDTO;
 import com.aegirxcare.aegirxcarepui.model.Produit;
+import com.aegirxcare.aegirxcarepui.model.entree.Entree;
+import com.aegirxcare.aegirxcarepui.model.entree.LigneEntree;
+import com.aegirxcare.aegirxcarepui.transformer.entree.EntreeTransformer;
+import com.aegirxcare.aegirxcarepui.transformer.entree.LigneEntreeTransformer;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

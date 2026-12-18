@@ -1,4 +1,6 @@
-package com.aegirxcare.aegirxcarepui.model;
+package com.aegirxcare.aegirxcarepui.model.entree;
+
+import com.aegirxcare.aegirxcarepui.model.Produit;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

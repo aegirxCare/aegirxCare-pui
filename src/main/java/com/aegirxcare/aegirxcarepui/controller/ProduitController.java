@@ -1,6 +1,6 @@
 package com.aegirxcare.aegirxcarepui.controller;
 
-import com.aegirxcare.aegirxcarepui.dto.LigneEntreeDTO;
+import com.aegirxcare.aegirxcarepui.dto.entree.LigneEntreeDTO;
 import com.aegirxcare.aegirxcarepui.model.Produit;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;

@@ -1,4 +1,4 @@
-package com.aegirxcare.aegirxcarepui.dto;
+package com.aegirxcare.aegirxcarepui.dto.entree;
 
 import java.time.LocalDateTime;
 import java.util.List;

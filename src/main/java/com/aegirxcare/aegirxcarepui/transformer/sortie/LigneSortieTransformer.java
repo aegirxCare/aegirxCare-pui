@@ -1,23 +1,25 @@
-package com.aegirxcare.aegirxcarepui.transformer;
+package com.aegirxcare.aegirxcarepui.transformer.sortie;
 
-import com.aegirxcare.aegirxcarepui.dto.LigneEntreeDTO;
-import com.aegirxcare.aegirxcarepui.model.LigneEntree;
+import com.aegirxcare.aegirxcarepui.dto.sortie.LigneSortieDTO;
 import com.aegirxcare.aegirxcarepui.model.Produit;
+import com.aegirxcare.aegirxcarepui.model.sortie.LigneSortie;
+import com.aegirxcare.aegirxcarepui.model.sortie.Sortie;
+
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
 
 @Component
-public class LigneEntreeTransformer {
+public class LigneSortieTransformer {
 
-    public LigneEntreeDTO toDto(LigneEntree entity) {
+    public LigneSortieDTO toDto(LigneSortie entity) {
         if (entity == null) {
             return null;
         }
 
         Produit produit = entity.getProduit();
-        return new LigneEntreeDTO(
+        return new LigneSortieDTO(
             entity.getId(),
             entity.getNumeroLigne(),
             produit != null ? produit.getId() : null,
@@ -32,7 +34,7 @@ public class LigneEntreeTransformer {
         );
     }
 
-    public List<LigneEntreeDTO> toDtoList(List<LigneEntree> entities) {
+    public List<LigneSortieDTO> toDtoList(List<LigneSortie> entities) {
         if (entities == null || entities.isEmpty()) {
             return Collections.emptyList();
         }
@@ -42,12 +44,12 @@ public class LigneEntreeTransformer {
             .toList();
     }
 
-    public LigneEntree toEntity(LigneEntreeDTO dto, Produit produit) {
+    public LigneSortie toEntity(LigneSortieDTO dto, Produit produit) {
         if (dto == null) {
             return null;
         }
 
-        LigneEntree entity = new LigneEntree();
+        LigneSortie entity = new LigneSortie();
         entity.setId(dto.id());
         entity.setNumeroLigne(dto.numeroLigne());
         entity.setProduit(produit);

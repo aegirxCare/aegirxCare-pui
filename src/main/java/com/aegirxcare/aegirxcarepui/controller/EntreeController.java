@@ -1,14 +1,15 @@
 package com.aegirxcare.aegirxcarepui.controller;
 
-import com.aegirxcare.aegirxcarepui.dto.EntreeCriteria;
-import com.aegirxcare.aegirxcarepui.dto.EntreeDTO;
-import com.aegirxcare.aegirxcarepui.dto.EntreeSearchResponse;
-import com.aegirxcare.aegirxcarepui.dto.LigneEntreeDTO;
-import com.aegirxcare.aegirxcarepui.model.Entree;
-import com.aegirxcare.aegirxcarepui.model.LigneEntree;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeCriteria;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeDTO;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeSearchResponse;
+import com.aegirxcare.aegirxcarepui.dto.entree.LigneEntreeDTO;
 import com.aegirxcare.aegirxcarepui.model.Produit;
-import com.aegirxcare.aegirxcarepui.transformer.EntreeTransformer;
-import com.aegirxcare.aegirxcarepui.transformer.LigneEntreeTransformer;
+import com.aegirxcare.aegirxcarepui.model.entree.Entree;
+import com.aegirxcare.aegirxcarepui.model.entree.LigneEntree;
+import com.aegirxcare.aegirxcarepui.transformer.entree.EntreeTransformer;
+import com.aegirxcare.aegirxcarepui.transformer.entree.LigneEntreeTransformer;
+
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
@@ -38,22 +39,22 @@ public class EntreeController {
     private final ProduitController produitController;
 
     public EntreeController(
-        EntreeTransformer entreeTransformer,
-        LigneEntreeTransformer ligneEntreeTransformer,
-        ProduitController produitController
-    ) {
+            EntreeTransformer entreeTransformer,
+            LigneEntreeTransformer ligneEntreeTransformer,
+            ProduitController produitController) {
         this.entreeTransformer = entreeTransformer;
         this.ligneEntreeTransformer = ligneEntreeTransformer;
         this.produitController = produitController;
     }
 
     /**
-     * Recherche les entrées non supprimées correspondant aux critères fournis avec pagination et comptage total.
+     * Recherche les entrées non supprimées correspondant aux critères fournis avec
+     * pagination et comptage total.
      */
     public EntreeSearchResponse searchByCriteria(EntreeCriteria criteria) {
         EntreeCriteria safeCriteria = criteria != null
-            ? criteria
-            : new EntreeCriteria(null, null, null, null, null, null, null, null, null, null, null, null, null);
+                ? criteria
+                : new EntreeCriteria(null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         int offset = safeCriteria.safeOffset();
         int limit = safeCriteria.safeLimit();
@@ -84,14 +85,16 @@ public class EntreeController {
     }
 
     /**
-     * Récupère une entrée active par son identifiant avec ses lignes et les produits associés.
+     * Récupère une entrée active par son identifiant avec ses lignes et les
+     * produits associés.
      */
     public Optional<EntreeDTO> findById(Long id) {
         return fetchEntreeWithLignes(id).map(entreeTransformer::toDtoWithLignes);
     }
 
     /**
-     * Crée et persiste une nouvelle entrée ainsi que ses lignes après résolution des produits associés.
+     * Crée et persiste une nouvelle entrée ainsi que ses lignes après résolution
+     * des produits associés.
      */
     @Transactional
     public EntreeDTO create(EntreeDTO dto) {
@@ -125,7 +128,8 @@ public class EntreeController {
     }
 
     /**
-     * Met à jour une entrée existante selon son statut (verrouillée si annulée, commentaire seul si réceptionnée, complète sinon).
+     * Met à jour une entrée existante selon son statut (verrouillée si annulée,
+     * commentaire seul si réceptionnée, complète sinon).
      */
     @Transactional
     public EntreeDTO update(Long id, EntreeDTO dto) {
@@ -134,17 +138,16 @@ public class EntreeController {
         }
 
         Entree entree = fetchEntreeWithLignes(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Entrée introuvable."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Entrée introuvable."));
 
         String currentStatut = entree.getStatut() != null
-            ? entree.getStatut().trim().toUpperCase(Locale.ROOT)
-            : "BROUILLON";
+                ? entree.getStatut().trim().toUpperCase(Locale.ROOT)
+                : "BROUILLON";
 
         if ("ANNULEE".equals(currentStatut)) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Une entrée annulée ne peut plus être modifiée."
-            );
+                    HttpStatus.BAD_REQUEST,
+                    "Une entrée annulée ne peut plus être modifiée.");
         }
 
         if ("RECEPTIONNEE".equals(currentStatut)) {
@@ -162,7 +165,8 @@ public class EntreeController {
     }
 
     /**
-     * Charge une entrée active avec ses lignes et leurs produits en une seule requête HQL.
+     * Charge une entrée active avec ses lignes et leurs produits en une seule
+     * requête HQL.
      */
     private Optional<Entree> fetchEntreeWithLignes(Long id) {
         if (id == null) {
@@ -177,8 +181,8 @@ public class EntreeController {
         hql.append("AND e.deleted = false");
 
         List<Entree> results = entityManager.createQuery(hql.toString(), Entree.class)
-            .setParameter("id", id)
-            .getResultList();
+                .setParameter("id", id)
+                .getResultList();
 
         return results.isEmpty() ? Optional.empty() : Optional.of(results.getFirst());
     }
@@ -216,7 +220,8 @@ public class EntreeController {
     }
 
     /**
-     * Synchronise les lignes d'une entrée (suppression des lignes retirées, mise à jour et ajouts).
+     * Synchronise les lignes d'une entrée (suppression des lignes retirées, mise à
+     * jour et ajouts).
      */
     private void syncLignes(Entree entree, List<LigneEntreeDTO> lignesDto) {
         Map<Long, LigneEntree> existingById = new HashMap<>();
@@ -248,9 +253,8 @@ public class EntreeController {
             LigneEntreeDTO ligneDto = lignesDto.get(i);
             if (ligneDto == null || ligneDto.quantite() == null || ligneDto.quantite() < 1) {
                 throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "La quantité de chaque ligne doit être au moins égale à 1."
-                );
+                        HttpStatus.BAD_REQUEST,
+                        "La quantité de chaque ligne doit être au moins égale à 1.");
             }
 
             int numeroLigne = i + 1;
@@ -268,7 +272,8 @@ public class EntreeController {
     }
 
     /**
-     * Crée une nouvelle entité LigneEntree prête à être rattachée après résolution du produit.
+     * Crée une nouvelle entité LigneEntree prête à être rattachée après résolution
+     * du produit.
      */
     private LigneEntree buildNewLigne(LigneEntreeDTO ligneDto, int numeroLigne) {
         Produit produit = produitController.resolveProduit(ligneDto);
@@ -288,11 +293,12 @@ public class EntreeController {
         hql.append("FROM Entree e");
 
         return entityManager.createQuery(hql.toString(), Integer.class)
-            .getSingleResult();
+                .getSingleResult();
     }
 
     /**
-     * Construit dynamiquement la clause WHERE HQL et renseigne la map des paramètres à partir des critères de recherche.
+     * Construit dynamiquement la clause WHERE HQL et renseigne la map des
+     * paramètres à partir des critères de recherche.
      */
     private String buildWhereClause(EntreeCriteria criteria, Map<String, Object> params) {
         StringBuilder where = new StringBuilder();
@@ -361,7 +367,8 @@ public class EntreeController {
     }
 
     /**
-     * Applique l'ensemble des paramètres nommés de la map sur la requête JPA fournie.
+     * Applique l'ensemble des paramètres nommés de la map sur la requête JPA
+     * fournie.
      */
     private static void applyParameters(TypedQuery<?> query, Map<String, Object> params) {
         for (Map.Entry<String, Object> entry : params.entrySet()) {

@@ -1,34 +1,35 @@
-package com.aegirxcare.aegirxcarepui.transformer;
+package com.aegirxcare.aegirxcarepui.transformer.sortie;
 
-import com.aegirxcare.aegirxcarepui.dto.EntreeDTO;
-import com.aegirxcare.aegirxcarepui.dto.LigneEntreeDTO;
-import com.aegirxcare.aegirxcarepui.model.Entree;
+import com.aegirxcare.aegirxcarepui.dto.sortie.LigneSortieDTO;
+import com.aegirxcare.aegirxcarepui.dto.sortie.SortieDTO;
+import com.aegirxcare.aegirxcarepui.model.sortie.Sortie;
+
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
 
 @Component
-public class EntreeTransformer {
+public class SortieTransformer {
 
-    private final LigneEntreeTransformer ligneEntreeTransformer;
+    private final LigneSortieTransformer ligneSortieTransformer;
 
-    public EntreeTransformer(LigneEntreeTransformer ligneEntreeTransformer) {
-        this.ligneEntreeTransformer = ligneEntreeTransformer;
+    public SortieTransformer(LigneSortieTransformer ligneSortieTransformer) {
+        this.ligneSortieTransformer = ligneSortieTransformer;
     }
 
-    public EntreeDTO toDto(Entree entity) {
+    public SortieDTO toDto(Sortie entity) {
         return mapToDto(entity, Collections.emptyList());
     }
 
-    public EntreeDTO toDtoWithLignes(Entree entity) {
+    public SortieDTO toDtoWithLignes(Sortie entity) {
         if (entity == null) {
             return null;
         }
-        return mapToDto(entity, ligneEntreeTransformer.toDtoList(entity.getLignesEntree()));
+        return mapToDto(entity, ligneSortieTransformer.toDtoList(entity.getLignesSortie()));
     }
 
-    public List<EntreeDTO> toDtoList(List<Entree> entities) {
+    public List<SortieDTO> toDtoList(List<Sortie> entities) {
         if (entities == null || entities.isEmpty()) {
             return Collections.emptyList();
         }
@@ -37,43 +38,39 @@ public class EntreeTransformer {
             .toList();
     }
 
-    public Entree toEntity(EntreeDTO dto) {
+    public Sortie toEntity(SortieDTO dto) {
         if (dto == null) {
             return null;
         }
 
-        Entree entity = new Entree();
+        Sortie entity = new Sortie();
         entity.setId(dto.id());
-        entity.setNumeroEntree(dto.numeroEntree());
-        entity.setDateEntree(dto.dateEntree());
+        entity.setNumeroSortie(dto.numeroSortie());
+        entity.setDateSortie(dto.dateSortie());
         entity.setFournisseur(dto.fournisseur());
         entity.setMotif(dto.motif());
         entity.setMagasin(dto.magasin());
         entity.setUf(dto.uf());
         entity.setCommentaire(dto.commentaire());
-        if (dto.statut() != null && !dto.statut().isBlank()) {
-            entity.setStatut(dto.statut());
-        }
         entity.setCreatedBy(dto.createdBy());
         entity.setDeleted(dto.deleted());
         return entity;
     }
 
-    private EntreeDTO mapToDto(Entree entity, List<LigneEntreeDTO> lignes) {
+    private SortieDTO mapToDto(Sortie entity, List<LigneSortieDTO> lignes) {
         if (entity == null) {
             return null;
         }
 
-        return new EntreeDTO(
+        return new SortieDTO(
             entity.getId(),
-            entity.getNumeroEntree(),
-            entity.getDateEntree(),
+            entity.getNumeroSortie(),
+            entity.getDateSortie(),
             entity.getFournisseur(),
             entity.getMotif(),
             entity.getMagasin(),
             entity.getUf(),
             entity.getCommentaire(),
-            entity.getStatut(),
             entity.getCreatedAt(),
             entity.getCreatedBy(),
             entity.isDeleted(),

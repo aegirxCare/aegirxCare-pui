@@ -1,9 +1,9 @@
-package com.aegirxcare.aegirxcarepui.dto;
+package com.aegirxcare.aegirxcarepui.dto.sortie;
 
 import java.time.LocalDate;
 
-public record EntreeCriteria(
-    Integer numeroEntree,
+public record SortieCriteria(
+    Integer numeroSortie,
     String fournisseur,
     String produit,
     String magasin,
