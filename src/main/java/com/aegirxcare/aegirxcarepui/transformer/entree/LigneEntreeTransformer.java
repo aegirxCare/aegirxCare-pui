@@ -55,7 +55,7 @@ public class LigneEntreeTransformer {
         entity.setQuantite(dto.quantite());
         entity.setStockage(dto.stockage());
         entity.setCodeUf(dto.codeUf());
-        entity.setDeleted(dto.deleted());
+        entity.setDeleted(Boolean.TRUE.equals(dto.deleted()));
         return entity;
     }
 }

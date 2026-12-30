@@ -14,6 +14,6 @@ public record SortieDTO(
     String commentaire,
     LocalDateTime createdAt,
     String createdBy,
-    boolean deleted,
+    Boolean deleted,
     List<LigneSortieDTO> lignesSortie
 ) {}

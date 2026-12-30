@@ -276,7 +276,7 @@ public class EntreeController {
      * du produit.
      */
     private LigneEntree buildNewLigne(LigneEntreeDTO ligneDto, int numeroLigne) {
-        Produit produit = produitController.resolveProduit(ligneDto);
+        Produit produit = produitController.resolveProduitEntree(ligneDto);
         LigneEntree ligne = ligneEntreeTransformer.toEntity(ligneDto, produit);
         ligne.setId(null);
         ligne.setDeleted(false);

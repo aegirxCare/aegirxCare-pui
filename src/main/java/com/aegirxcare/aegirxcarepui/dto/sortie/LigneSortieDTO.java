@@ -11,5 +11,5 @@ public record LigneSortieDTO(
     Integer quantite,
     String stockage,
     String codeUf,
-    boolean deleted
+    Boolean deleted
 ) {}

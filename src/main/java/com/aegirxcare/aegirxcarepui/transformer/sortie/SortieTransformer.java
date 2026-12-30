@@ -53,7 +53,7 @@ public class SortieTransformer {
         entity.setUf(dto.uf());
         entity.setCommentaire(dto.commentaire());
         entity.setCreatedBy(dto.createdBy());
-        entity.setDeleted(dto.deleted());
+        entity.setDeleted(Boolean.TRUE.equals(dto.deleted()));
         return entity;
     }
 

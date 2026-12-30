@@ -15,6 +15,6 @@ public record EntreeDTO(
     String statut,
     LocalDateTime createdAt,
     String createdBy,
-    boolean deleted,
+    Boolean deleted,
     List<LigneEntreeDTO> lignesEntree
 ) {}

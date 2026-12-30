@@ -56,7 +56,7 @@ public class EntreeTransformer {
             entity.setStatut(dto.statut());
         }
         entity.setCreatedBy(dto.createdBy());
-        entity.setDeleted(dto.deleted());
+        entity.setDeleted(Boolean.TRUE.equals(dto.deleted()));
         return entity;
     }
 

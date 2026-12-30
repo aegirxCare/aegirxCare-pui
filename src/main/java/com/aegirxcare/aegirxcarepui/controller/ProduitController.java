@@ -1,6 +1,7 @@
 package com.aegirxcare.aegirxcarepui.controller;
 
 import com.aegirxcare.aegirxcarepui.dto.entree.LigneEntreeDTO;
+import com.aegirxcare.aegirxcarepui.dto.sortie.LigneSortieDTO;
 import com.aegirxcare.aegirxcarepui.model.Produit;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -24,7 +25,7 @@ public class ProduitController {
     /**
      * Résout un produit actif à partir de son identifiant, son code UCD ou son libellé/DCI.
      */
-    public Produit resolveProduit(LigneEntreeDTO ligneDto) {
+    public Produit resolveProduitEntree(LigneEntreeDTO ligneDto) {
         if (ligneDto == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Une ligne d'entrée est invalide.");
         }
@@ -66,6 +67,54 @@ public class ProduitController {
         throw new ResponseStatusException(
             HttpStatus.BAD_REQUEST,
             "Produit introuvable en base : « " + label + " »."
+        );
+    }
+
+    /**
+     * Résout un produit actif à partir de son identifiant, son code UCD ou son libellé/DCI.
+     */
+    public Produit resolveProduitSortie(LigneSortieDTO ligneDto) {
+        if (ligneDto == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Une ligne de sortie est invalide.");
+        }
+
+        if (ligneDto.produitId() != null) {
+            Optional<Produit> byId = findFirst("WHERE p.id = :param AND p.deleted = false", ligneDto.produitId());
+            if (byId.isPresent()) {
+                return byId.get();
+            }
+        }
+
+        if (hasText(ligneDto.produitCodeUcd())) {
+            String ucd = ligneDto.produitCodeUcd().trim().toLowerCase(Locale.ROOT);
+            Optional<Produit> byUcd = findFirst("WHERE LOWER(p.codeUcd) = :param AND p.deleted = false", ucd);
+            if (byUcd.isPresent()) {
+                return byUcd.get();
+            }
+        }
+
+        if (hasText(ligneDto.produitDci())) {
+            String pattern = "%" + ligneDto.produitDci().trim().toLowerCase(Locale.ROOT) + "%";
+            Optional<Produit> byLabel = findFirst(
+                    "WHERE (LOWER(p.dci) LIKE :param OR LOWER(p.libelleTallman) LIKE :param) AND p.deleted = false",
+                    pattern
+            );
+            if (byLabel.isPresent()) {
+                return byLabel.get();
+            }
+
+            Optional<Produit> byNormalized = findByNormalizedLabel(ligneDto.produitDci());
+            if (byNormalized.isPresent()) {
+                return byNormalized.get();
+            }
+        }
+
+        String label = hasText(ligneDto.produitDci())
+                ? ligneDto.produitDci()
+                : String.valueOf(ligneDto.produitCodeUcd());
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Produit introuvable en base : « " + label + " »."
         );
     }
 
