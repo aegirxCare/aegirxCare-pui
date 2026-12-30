@@ -1,6 +1,6 @@
-package com.aegirxcare.aegirxcarepui.dto;
+package com.aegirxcare.aegirxcarepui.dto.sortie;
 
-public record LigneEntreeDTO(
+public record LigneSortieDTO(
     Long id,
     Integer numeroLigne,
     Long produitId,
@@ -11,5 +11,5 @@ public record LigneEntreeDTO(
     Integer quantite,
     String stockage,
     String codeUf,
-    boolean deleted
+    Boolean deleted
 ) {}

@@ -1,8 +1,9 @@
-package com.aegirxcare.aegirxcarepui.transformer;
+package com.aegirxcare.aegirxcarepui.transformer.entree;
 
-import com.aegirxcare.aegirxcarepui.dto.EntreeDTO;
-import com.aegirxcare.aegirxcarepui.dto.LigneEntreeDTO;
-import com.aegirxcare.aegirxcarepui.model.Entree;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeDTO;
+import com.aegirxcare.aegirxcarepui.dto.entree.LigneEntreeDTO;
+import com.aegirxcare.aegirxcarepui.model.entree.Entree;
+
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -55,7 +56,7 @@ public class EntreeTransformer {
             entity.setStatut(dto.statut());
         }
         entity.setCreatedBy(dto.createdBy());
-        entity.setDeleted(dto.deleted());
+        entity.setDeleted(Boolean.TRUE.equals(dto.deleted()));
         return entity;
     }
 

@@ -1,20 +1,19 @@
-package com.aegirxcare.aegirxcarepui.dto;
+package com.aegirxcare.aegirxcarepui.dto.sortie;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record EntreeDTO(
+public record SortieDTO(
     Long id,
-    Integer numeroEntree,
-    LocalDateTime dateEntree,
+    Integer numeroSortie,
+    LocalDateTime dateSortie,
     String fournisseur,
     String motif,
     String magasin,
     String uf,
     String commentaire,
-    String statut,
     LocalDateTime createdAt,
     String createdBy,
-    boolean deleted,
-    List<LigneEntreeDTO> lignesEntree
+    Boolean deleted,
+    List<LigneSortieDTO> lignesSortie
 ) {}

@@ -1,9 +1,10 @@
 package com.aegirxcare.aegirxcarepui.service;
 
 import com.aegirxcare.aegirxcarepui.controller.EntreeController;
-import com.aegirxcare.aegirxcarepui.dto.EntreeCriteria;
-import com.aegirxcare.aegirxcarepui.dto.EntreeDTO;
-import com.aegirxcare.aegirxcarepui.dto.EntreeSearchResponse;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeCriteria;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeDTO;
+import com.aegirxcare.aegirxcarepui.dto.entree.EntreeSearchResponse;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
