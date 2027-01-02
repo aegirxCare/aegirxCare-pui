@@ -1,7 +1,6 @@
 package com.aegirxcare.aegirxcarepui.service;
 
 import com.aegirxcare.aegirxcarepui.controller.SortieController;
-import com.aegirxcare.aegirxcarepui.dto.entree.EntreeDTO;
 import com.aegirxcare.aegirxcarepui.dto.sortie.SortieCriteria;
 import com.aegirxcare.aegirxcarepui.dto.sortie.SortieDTO;
 import com.aegirxcare.aegirxcarepui.dto.sortie.SortieSearchResponse;

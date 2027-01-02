@@ -3,12 +3,8 @@ package com.aegirxcare.aegirxcarepui.controller;
 import com.aegirxcare.aegirxcarepui.dto.entree.EntreeCriteria;
 import com.aegirxcare.aegirxcarepui.dto.entree.EntreeDTO;
 import com.aegirxcare.aegirxcarepui.dto.entree.EntreeSearchResponse;
-import com.aegirxcare.aegirxcarepui.dto.entree.LigneEntreeDTO;
-import com.aegirxcare.aegirxcarepui.model.Produit;
 import com.aegirxcare.aegirxcarepui.model.entree.Entree;
-import com.aegirxcare.aegirxcarepui.model.entree.LigneEntree;
 import com.aegirxcare.aegirxcarepui.transformer.entree.EntreeTransformer;
-import com.aegirxcare.aegirxcarepui.transformer.entree.LigneEntreeTransformer;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -18,14 +14,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 @Component
 @Transactional(readOnly = true)
@@ -35,16 +28,13 @@ public class EntreeController {
     private EntityManager entityManager;
 
     private final EntreeTransformer entreeTransformer;
-    private final LigneEntreeTransformer ligneEntreeTransformer;
-    private final ProduitController produitController;
+    private final LigneEntreeController ligneEntreeController;
 
     public EntreeController(
             EntreeTransformer entreeTransformer,
-            LigneEntreeTransformer ligneEntreeTransformer,
-            ProduitController produitController) {
+            LigneEntreeController ligneEntreeController) {
         this.entreeTransformer = entreeTransformer;
-        this.ligneEntreeTransformer = ligneEntreeTransformer;
-        this.produitController = produitController;
+        this.ligneEntreeController = ligneEntreeController;
     }
 
     /**
@@ -110,16 +100,7 @@ public class EntreeController {
             entree.setNumeroEntree(nextNumeroEntree());
         }
 
-        List<LigneEntreeDTO> lignesDto = dto.lignesEntree();
-        if (lignesDto == null || lignesDto.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Les lignes d'entrée sont obligatoires.");
-        }
-
-        for (int i = 0; i < lignesDto.size(); i++) {
-            LigneEntreeDTO ligneDto = lignesDto.get(i);
-            int numeroLigne = ligneDto.numeroLigne() != null ? ligneDto.numeroLigne() : i + 1;
-            entree.addLigneEntree(buildNewLigne(ligneDto, numeroLigne));
-        }
+        ligneEntreeController.addLignesOnCreate(entree, dto.lignesEntree());
 
         entityManager.persist(entree);
         entityManager.flush();
@@ -157,8 +138,9 @@ public class EntreeController {
         }
 
         validateEditableHeaderAndLines(dto);
+        String previousMagasin = entree.getMagasin();
         applyHeaderUpdates(entree, dto);
-        syncLignes(entree, dto.lignesEntree());
+        ligneEntreeController.syncLignesOnUpdate(entree, previousMagasin, dto.lignesEntree());
 
         entityManager.flush();
         return entreeTransformer.toDtoWithLignes(entree);
@@ -217,71 +199,6 @@ public class EntreeController {
         if (hasText(dto.statut())) {
             entree.setStatut(dto.statut().trim().toUpperCase(Locale.ROOT));
         }
-    }
-
-    /**
-     * Synchronise les lignes d'une entrée (suppression des lignes retirées, mise à
-     * jour et ajouts).
-     */
-    private void syncLignes(Entree entree, List<LigneEntreeDTO> lignesDto) {
-        Map<Long, LigneEntree> existingById = new HashMap<>();
-        for (LigneEntree existing : entree.getLignesEntree()) {
-            if (existing.getId() != null) {
-                existingById.put(existing.getId(), existing);
-            }
-        }
-
-        Set<Long> keptIds = new HashSet<>();
-        for (LigneEntreeDTO ligneDto : lignesDto) {
-            if (ligneDto != null && ligneDto.id() != null) {
-                keptIds.add(ligneDto.id());
-            }
-        }
-
-        boolean removedAny = false;
-        for (LigneEntree existing : new ArrayList<>(entree.getLignesEntree())) {
-            if (existing.getId() != null && !keptIds.contains(existing.getId())) {
-                entree.removeLigneEntree(existing);
-                removedAny = true;
-            }
-        }
-        if (removedAny) {
-            entityManager.flush();
-        }
-
-        for (int i = 0; i < lignesDto.size(); i++) {
-            LigneEntreeDTO ligneDto = lignesDto.get(i);
-            if (ligneDto == null || ligneDto.quantite() == null || ligneDto.quantite() < 1) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "La quantité de chaque ligne doit être au moins égale à 1.");
-            }
-
-            int numeroLigne = i + 1;
-            LigneEntree existing = ligneDto.id() != null ? existingById.get(ligneDto.id()) : null;
-
-            if (existing != null) {
-                existing.setNumeroLigne(numeroLigne);
-                existing.setQuantite(ligneDto.quantite());
-                existing.setStockage(hasText(ligneDto.stockage()) ? ligneDto.stockage().trim() : null);
-                existing.setCodeUf(hasText(ligneDto.codeUf()) ? ligneDto.codeUf().trim() : null);
-            } else {
-                entree.addLigneEntree(buildNewLigne(ligneDto, numeroLigne));
-            }
-        }
-    }
-
-    /**
-     * Crée une nouvelle entité LigneEntree prête à être rattachée après résolution
-     * du produit.
-     */
-    private LigneEntree buildNewLigne(LigneEntreeDTO ligneDto, int numeroLigne) {
-        Produit produit = produitController.resolveProduitEntree(ligneDto);
-        LigneEntree ligne = ligneEntreeTransformer.toEntity(ligneDto, produit);
-        ligne.setId(null);
-        ligne.setDeleted(false);
-        ligne.setNumeroLigne(numeroLigne);
-        return ligne;
     }
 
     /**

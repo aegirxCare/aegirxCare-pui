@@ -1,13 +1,9 @@
 package com.aegirxcare.aegirxcarepui.controller;
 
-import com.aegirxcare.aegirxcarepui.dto.sortie.LigneSortieDTO;
 import com.aegirxcare.aegirxcarepui.dto.sortie.SortieCriteria;
 import com.aegirxcare.aegirxcarepui.dto.sortie.SortieDTO;
 import com.aegirxcare.aegirxcarepui.dto.sortie.SortieSearchResponse;
-import com.aegirxcare.aegirxcarepui.model.Produit;
-import com.aegirxcare.aegirxcarepui.model.sortie.LigneSortie;
 import com.aegirxcare.aegirxcarepui.model.sortie.Sortie;
-import com.aegirxcare.aegirxcarepui.transformer.sortie.LigneSortieTransformer;
 import com.aegirxcare.aegirxcarepui.transformer.sortie.SortieTransformer;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -27,16 +23,13 @@ public class SortieController {
     private EntityManager entityManager;
 
     private final SortieTransformer sortieTransformer;
-    private final LigneSortieTransformer ligneSortieTransformer;
-    private final ProduitController produitController;
+    private final LigneSortieController ligneSortieController;
 
     public SortieController(
             SortieTransformer sortieTransformer,
-            LigneSortieTransformer ligneSortieTransformer,
-            ProduitController produitController) {
+            LigneSortieController ligneSortieController) {
         this.sortieTransformer = sortieTransformer;
-        this.ligneSortieTransformer = ligneSortieTransformer;
-        this.produitController = produitController;
+        this.ligneSortieController = ligneSortieController;
     }
 
     /**
@@ -185,38 +178,12 @@ public class SortieController {
             sortie.setNumeroSortie(nextNumeroSortie());
         }
 
-        if (sortie.getLignesSortie() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La sortie doit contenir ");
-        }
-
-        List<LigneSortieDTO> lignesDto = dto.lignesSortie();
-        if (lignesDto == null || lignesDto.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Les lignes de sortie sont obligatoires.");
-        }
-
-        for (int i = 0; i < lignesDto.size(); i++) {
-            LigneSortieDTO ligneDto = lignesDto.get(i);
-            int numeroLigne = ligneDto.numeroLigne() != null ? ligneDto.numeroLigne() : i + 1;
-            sortie.addLigneSortie(buildNewLigne(ligneDto, numeroLigne));
-        }
+        ligneSortieController.addLignesOnCreate(sortie, dto.lignesSortie());
 
         entityManager.persist(sortie);
         entityManager.flush();
 
         return sortieTransformer.toDtoWithLignes(sortie);
-    }
-
-    /**
-     * Crée une nouvelle entité LigneSortie prête à être rattachée après résolution
-     * du produit.
-     */
-    private LigneSortie buildNewLigne(LigneSortieDTO ligneDto, int numeroLigne) {
-        Produit produit = produitController.resolveProduitSortie(ligneDto);
-        LigneSortie ligne = ligneSortieTransformer.toEntity(ligneDto, produit);
-        ligne.setId(null);
-        ligne.setDeleted(false);
-        ligne.setNumeroLigne(numeroLigne);
-        return ligne;
     }
 
     /**
@@ -255,6 +222,7 @@ public class SortieController {
         return "%" + value.trim().toLowerCase(Locale.ROOT) + "%";
     }
 
+    @Transactional
     public SortieDTO update(Long id, SortieDTO dto) {
         if (id == null || dto == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Requête de mise à jour invalide.");
@@ -264,8 +232,9 @@ public class SortieController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sortie introuvable."));
 
         validateEditableHeaderAndLines(dto);
+        String previousMagasin = sortie.getMagasin();
         applyHeaderUpdates(sortie, dto);
-        syncLignes(sortie, dto.lignesSortie());
+        ligneSortieController.syncLignesOnUpdate(sortie, previousMagasin, dto.lignesSortie());
 
         entityManager.flush();
         return sortieTransformer.toDtoWithLignes(sortie);
@@ -287,7 +256,7 @@ public class SortieController {
     }
 
     /**
-     * Applique les modifications autorisées sur l'entête d'une entrée ouverte.
+     * Applique les modifications autorisées sur l'entête d'une sortie ouverte.
      */
     private void applyHeaderUpdates(Sortie sortie, SortieDTO dto) {
         sortie.setFournisseur(dto.fournisseur().trim());
@@ -297,58 +266,6 @@ public class SortieController {
         sortie.setCommentaire(hasText(dto.commentaire()) ? dto.commentaire().trim() : null);
         if (dto.dateSortie() != null) {
             sortie.setDateSortie(dto.dateSortie());
-        }
-    }
-
-    /**
-     * Synchronise les lignes d'une sortie (suppression des lignes retirées, mise à
-     * jour et ajouts).
-     */
-    private void syncLignes(Sortie sortie, List<LigneSortieDTO> lignesDto) {
-        Map<Long, LigneSortie> existingById = new HashMap<>();
-        for (LigneSortie existing : sortie.getLignesSortie()) {
-            if (existing.getId() != null) {
-                existingById.put(existing.getId(), existing);
-            }
-        }
-
-        Set<Long> keptIds = new HashSet<>();
-        for (LigneSortieDTO ligneDto : lignesDto) {
-            if (ligneDto != null && ligneDto.id() != null) {
-                keptIds.add(ligneDto.id());
-            }
-        }
-
-        boolean removedAny = false;
-        for (LigneSortie existing : new ArrayList<>(sortie.getLignesSortie())) {
-            if (existing.getId() != null && !keptIds.contains(existing.getId())) {
-                sortie.removeLigneSortie(existing);
-                removedAny = true;
-            }
-        }
-        if (removedAny) {
-            entityManager.flush();
-        }
-
-        for (int i = 0; i < lignesDto.size(); i++) {
-            LigneSortieDTO ligneDto = lignesDto.get(i);
-            if (ligneDto == null || ligneDto.quantite() == null || ligneDto.quantite() < 1) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "La quantité de chaque ligne doit être au moins égale à 1.");
-            }
-
-            int numeroLigne = i + 1;
-            LigneSortie existing = ligneDto.id() != null ? existingById.get(ligneDto.id()) : null;
-
-            if (existing != null) {
-                existing.setNumeroLigne(numeroLigne);
-                existing.setQuantite(ligneDto.quantite());
-                existing.setStockage(hasText(ligneDto.stockage()) ? ligneDto.stockage().trim() : null);
-                existing.setCodeUf(hasText(ligneDto.codeUf()) ? ligneDto.codeUf().trim() : null);
-            } else {
-                sortie.addLigneSortie(buildNewLigne(ligneDto, numeroLigne));
-            }
         }
     }
 }
